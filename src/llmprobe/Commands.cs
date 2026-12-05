@@ -178,7 +178,7 @@ public sealed class ReasoningCommand : AsyncCommand<ReasoningSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.ReasoningAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.ReasoningAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Reasoning(r);
             return r.Ok ? 0 : 74;
         });
@@ -193,7 +193,7 @@ public sealed class StructuredCommand : AsyncCommand<StructuredSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.StructuredAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.StructuredAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Structured(r);
             // A successful HTTP call that returns bad structure is still exit 0 — only
             // transport/HTTP failure is 74. (Render distinguishes the two via fields.)
@@ -260,7 +260,7 @@ public sealed class VisionCommand : AsyncCommand<VisionSettings>
             // the guard turns that into the same clean config error (exit 78).
             var prompt = s.ResolvedPrompt();
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.VisionAsync(http, s.Endpoint, s.Model, image, prompt, s.MaxTokens, default);
+            var r = await Probe.VisionAsync(http, s.Endpoint, s.Model, image, prompt, s.MaxTokens, cancellationToken);
             Render.Vision(r);
             return r.Ok ? 0 : 74;
         });
@@ -275,7 +275,7 @@ public sealed class ToolsCommand : AsyncCommand<ToolsSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.ToolsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.ToolsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Tools(r);
             return r.Ok ? 0 : 74;
         });
@@ -288,7 +288,7 @@ public sealed class PingCommand : AsyncCommand<EndpointSettings>
     {
         s.ApplyToRender();
         using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-        var r = await Probe.PingAsync(http, s.Endpoint, default);
+        var r = await Probe.PingAsync(http, s.Endpoint, cancellationToken);
         Render.Ping(r);
         return r.Reachable ? 0 : 74;
     }
@@ -300,7 +300,7 @@ public sealed class ModelsCommand : AsyncCommand<EndpointSettings>
     {
         s.ApplyToRender();
         using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-        var r = await Probe.ListModelsAsync(http, s.Endpoint, default);
+        var r = await Probe.ListModelsAsync(http, s.Endpoint, cancellationToken);
         if (r == null) { Render.Error("models endpoint unreachable or non-200", $"Try: llmprobe ping {s.Endpoint}"); return 74; }
         Render.Models(r);
         return 0;
@@ -315,7 +315,7 @@ public sealed class TestCommand : AsyncCommand<ChatSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.ChatTestAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.ChatTestAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Test(r);
             return r.Ok ? 0 : 74;
         });
@@ -330,7 +330,7 @@ public sealed class StreamCommand : AsyncCommand<ChatSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.StreamTestAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.StreamTestAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Stream(r);
             return r.Ok ? 0 : 74;
         });
@@ -345,7 +345,7 @@ public sealed class EmbedCommand : AsyncCommand<EmbedSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.EmbedAsync(http, s.Endpoint, s.Model, new[] { s.ResolvedInput() }, default);
+            var r = await Probe.EmbedAsync(http, s.Endpoint, s.Model, new[] { s.ResolvedInput() }, cancellationToken);
             Render.Embed(r);
             return r.Ok ? 0 : 74;
         });
@@ -378,7 +378,7 @@ public sealed class RerankCommand : AsyncCommand<RerankSettings>
                 return 78;
             }
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.RerankAsync(http, s.Endpoint, s.Model, query, docs, s.TopN, default);
+            var r = await Probe.RerankAsync(http, s.Endpoint, s.Model, query, docs, s.TopN, cancellationToken);
             Render.Rerank(r);
             return r.Ok ? 0 : 74;
         });
@@ -391,7 +391,7 @@ public sealed class CapabilitiesCommand : AsyncCommand<EndpointSettings>
     {
         s.ApplyToRender();
         using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-        var r = await Probe.CapabilitiesAsync(http, s.Endpoint, default);
+        var r = await Probe.CapabilitiesAsync(http, s.Endpoint, cancellationToken);
         Render.Capabilities(r);
         return 0;
     }
@@ -492,7 +492,7 @@ public sealed class CompletionsCommand : AsyncCommand<CompletionsSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.CompletionsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.CompletionsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Completions(r);
             // A reachable endpoint missing this route still counts as success
             // (reported as unsupported, exit code 0). Only a transport or an
@@ -512,7 +512,7 @@ public sealed class InfillCommand : AsyncCommand<InfillSettings>
             var prefix = s.ResolvedPrefix();
             var suffix = s.ResolvedSuffix();
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.InfillAsync(http, s.Endpoint, s.Model, prefix, suffix, s.MaxTokens, default);
+            var r = await Probe.InfillAsync(http, s.Endpoint, s.Model, prefix, suffix, s.MaxTokens, cancellationToken);
             Render.Infill(r);
             return r.Ok ? 0 : 74;
         });
@@ -527,7 +527,7 @@ public sealed class TokenizeCommand : AsyncCommand<TokenizeSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.TokenizeAsync(http, s.Endpoint, s.Model, s.ResolvedInput(), default);
+            var r = await Probe.TokenizeAsync(http, s.Endpoint, s.Model, s.ResolvedInput(), cancellationToken);
             Render.Tokenize(r);
             return r.Ok ? 0 : 74;
         });
@@ -542,7 +542,7 @@ public sealed class LogprobsCommand : AsyncCommand<LogprobsSettings>
         return CommandRunner.GuardConfig(async () =>
         {
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.LogprobsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, default);
+            var r = await Probe.LogprobsAsync(http, s.Endpoint, s.Model, s.ResolvedPrompt(), s.MaxTokens, cancellationToken);
             Render.Logprobs(r);
             return r.Ok ? 0 : 74;
         });
@@ -562,8 +562,8 @@ public sealed class ClassifyCommand : AsyncCommand<ClassifySettings>
             // the score route. Otherwise classify the single input against the
             // classify route.
             var r = s.Score != null
-                ? await Probe.ScoreAsync(http, s.Endpoint, s.Model, input, s.ResolvedScore(), default)
-                : await Probe.ClassifyAsync(http, s.Endpoint, s.Model, input, default);
+                ? await Probe.ScoreAsync(http, s.Endpoint, s.Model, input, s.ResolvedScore(), cancellationToken)
+                : await Probe.ClassifyAsync(http, s.Endpoint, s.Model, input, cancellationToken);
             Render.Classify(r);
             return r.Ok ? 0 : 74;
         });
@@ -630,7 +630,7 @@ public sealed class TranscribeCommand : AsyncCommand<TranscribeSettings>
             var audio = Probe.ReadFileBytes(s.File);
             var fileName = Path.GetFileName(s.File);
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
-            var r = await Probe.TranscribeAsync(http, s.Endpoint, s.Model, audio, fileName, s.File, default);
+            var r = await Probe.TranscribeAsync(http, s.Endpoint, s.Model, audio, fileName, s.File, cancellationToken);
             Render.Transcribe(r);
             return r.Ok ? 0 : 74;
         });
@@ -649,7 +649,7 @@ public sealed class SpeakCommand : AsyncCommand<SpeakSettings>
             var input = s.ResolvedInput();
             using var http = Probe.CreateClient(s.ResolvedApiKey(), s.Timeout);
             var body = new OpenAiSpeechRequest(s.Model, input, s.Voice, s.Format);
-            var r = await Probe.SpeakAsync(http, s.Endpoint, body, s.Output, default);
+            var r = await Probe.SpeakAsync(http, s.Endpoint, body, s.Output, cancellationToken);
             Render.Speak(r);
             return r.Ok ? 0 : 74;
         });
